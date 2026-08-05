@@ -1,0 +1,105 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/francis-perbs/auth-system-go/auth"
+	"github.com/francis-perbs/auth-system-go/db"
+	"github.com/francis-perbs/auth-system-go/handlers"
+	"github.com/francis-perbs/auth-system-go/middleware"
+	"github.com/francis-perbs/auth-system-go/models"
+	"github.com/francis-perbs/auth-system-go/services"
+	"github.com/gorilla/mux"
+	"github.com/joho/godotenv"
+)
+
+// loadEnv loads environment variables from .env file
+func loadEnv() {
+	// load .env file if exists
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found, using environment variables")
+	}
+
+	// Check required variables
+	requiredVars := []string{
+		"DATABASE_URL", "JWT_SECRET", "ACCESS_TOKEN_TTL", "REDIS_ADDR", "REDIS_PASSWORD",
+	}
+	for _, v := range requiredVars {
+		if os.Getenv(v) == "" {
+			log.Fatalf("Required env variable %s is not set.", v)
+		}
+	}
+}
+
+func main() {
+	// Load env variables
+	loadEnv()
+
+	// Connect to the postgres database
+	database, err := db.Connect(os.Getenv("DATABASE_URL"))
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+
+	// Connect to the redis server
+	rdb, err := db.RedisConnect(os.Getenv("REDIS_ADDR"), os.Getenv("REDIS_PASSWORD"))
+	if err != nil {
+		log.Fatalf("Failed to connect to redis: %v", err)
+	}
+
+	r := mux.NewRouter()
+
+	// Create repositories
+	userRepo := models.NewUserRepository(database)
+	refreshTokenRepo := models.NewRefreshTokenRepository(database)
+
+	// Get access token ttl from env variable
+	accessTokenTTLStr := os.Getenv("ACCESS_TOKEN_TTL")
+	if accessTokenTTLStr == "" {
+		accessTokenTTLStr = "15m" // default fallback
+	}
+
+	// Parse string to time.Duration
+	accessTokenTTL, err := time.ParseDuration(accessTokenTTLStr)
+	if err != nil {
+		log.Fatalf("Invalid access token ttl format: %v", err)
+	}
+
+	// Get shorten URL and code Length
+	shortenURL := os.Getenv("BASE_URL")
+	if shortenURL == "" {
+		shortenURL = "http://localhost:8080/s"
+	}
+	codeLength := 7
+
+	// Create services
+	authService := auth.NewAuthService(userRepo, refreshTokenRepo, os.Getenv("JWT_SECRET"), accessTokenTTL*time.Minute)
+	shortenService := services.NewShortener(rdb, shortenURL, codeLength)
+
+	// Create handlers
+	authHandler := handlers.NewAuthHandler(authService)
+	userHandler := handlers.NewUserHandler(userRepo)
+	shortenHandler := handlers.NewShortenHandler(shortenService)
+
+	// Public routes
+	r.HandleFunc("/api/auth/register", authHandler.Register).Methods("POST")
+	r.HandleFunc("/api/auth/login", authHandler.Login).Methods("POST")
+	r.HandleFunc("/api/auth/refresh", authHandler.RefreshToken).Methods("POST")
+	r.HandleFunc("/s/{code}", shortenHandler.HandleRedirect).Methods("GET")
+
+	// Protected routes
+	protected := r.PathPrefix("/api").Subrouter()
+	protected.Use(middleware.AuthMiddleware(authService))
+	protected.HandleFunc("/profile", userHandler.Profile).Methods("GET")
+	protected.HandleFunc("/shorten", shortenHandler.HandleShorten).Methods("POST")
+
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	log.Printf("Server starting on port %s", port)
+	log.Fatal(http.ListenAndServe(":"+port, r))
+}
