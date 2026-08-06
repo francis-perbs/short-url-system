@@ -45,7 +45,8 @@ func main() {
 	}
 
 	// Connect to the redis server
-	rdb, err := db.RedisConnect(os.Getenv("REDIS_ADDR"), os.Getenv("REDIS_PASSWORD"))
+	// rdb, err := db.RedisConnect(os.Getenv("REDIS_ADDR"), os.Getenv("REDIS_PASSWORD"))
+	rdb, err := db.RedisConnect(os.Getenv("REDIS_ADDR"), os.Getenv("REDIS_PASSWORD"), os.Getenv("REDIS_HOST"), os.Getenv("CERT_FILE"))
 	if err != nil {
 		log.Fatalf("Failed to connect to redis: %v", err)
 	}
