@@ -97,6 +97,11 @@ func (s *AuthService) LoginWithRefresh(email, password string, refreshTokenTTL t
 		return "", "", ErrInvalidCredentials
 	}
 
+	// Update last login
+	if err := s.userRepo.UpdateLastLogin(email); err != nil {
+		return "", "", err
+	}
+
 	// Generate an access token
 	accessToken, err := s.generateAccessToken(user)
 	if err != nil {
@@ -145,32 +150,6 @@ func (s *AuthService) RefreshAccessToken(refreshTokenString string) (string, err
 	return accessToken, nil
 }
 
-// generateAccesToken creates a new JWT access token
-func (s *AuthService) generateAccessToken(user *models.User) (string, error) {
-	// Set the expiration date
-	expirationTime := time.Now().Add(s.accessTokenTTL)
-
-	// Create JWT claims
-	claims := jwt.MapClaims{
-		"sub":      user.ID.String(),      // subject (user ID)
-		"username": user.Username,         // custom claim
-		"email":    user.Email,            // custom claim
-		"exp":      expirationTime.Unix(), // expiration time
-		"iat":      time.Now().Unix(),     // issued at time
-	}
-
-	// Create the token with claims
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-
-	// Sign the token with the secret key
-	tokenString, err := token.SignedString(s.jwtSecret)
-	if err != nil {
-		return "", err
-	}
-
-	return tokenString, nil
-}
-
 // ValidateToken verifies a JWT Token and returns the claims
 func (s *AuthService) ValidateToken(tokenString string) (jwt.MapClaims, error) {
 	// Parse the token
@@ -196,4 +175,30 @@ func (s *AuthService) ValidateToken(tokenString string) (jwt.MapClaims, error) {
 	}
 
 	return nil, ErrInvalidToken
+}
+
+// generateAccesToken creates a new JWT access token
+func (s *AuthService) generateAccessToken(user *models.User) (string, error) {
+	// Set the expiration date
+	expirationTime := time.Now().Add(s.accessTokenTTL)
+
+	// Create JWT claims
+	claims := jwt.MapClaims{
+		"sub":      user.ID.String(),      // subject (user ID)
+		"username": user.Username,         // custom claim
+		"email":    user.Email,            // custom claim
+		"exp":      expirationTime.Unix(), // expiration time
+		"iat":      time.Now().Unix(),     // issued at time
+	}
+
+	// Create the token with claims
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	// Sign the token with the secret key
+	tokenString, err := token.SignedString(s.jwtSecret)
+	if err != nil {
+		return "", err
+	}
+
+	return tokenString, nil
 }

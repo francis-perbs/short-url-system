@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/francis-perbs/auth-system-go/auth"
@@ -100,15 +101,14 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	// Get refresh token ttl from env variable
 	refreshTokenTTLStr := os.Getenv("REFRESH_TOKEN_TTL")
 	if refreshTokenTTLStr == "" {
-		refreshTokenTTLStr = "10080m" // default fallback
+		refreshTokenTTLStr = "10080" // default fallback (i.e. 10080m or 7days)
 	}
 
 	// Parse string to time.Duration
-	refreshTokenTTL, err := time.ParseDuration(refreshTokenTTLStr)
+	refreshTokenTTL, err := strconv.Atoi(refreshTokenTTLStr)
 	if err != nil {
 		log.Fatalf("Invalid refresh token ttl format: %v", err)
 	}
-	//refreshTokenTTL = refreshTokenTTL * 24 * time.Hour
 
 	// Attempt to login with the refresh token generation
 	accessToken, refreshToken, err := h.authService.LoginWithRefresh(req.Email, req.Password, time.Duration(refreshTokenTTL)*time.Minute)

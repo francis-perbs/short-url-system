@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/francis-perbs/auth-system-go/auth"
@@ -45,7 +46,7 @@ func main() {
 	}
 
 	// Connect to the redis server
-	// rdb, err := db.RedisConnect(os.Getenv("REDIS_ADDR"), os.Getenv("REDIS_PASSWORD"))
+	//rdb, err := db.RedisConnect(os.Getenv("REDIS_ADDR"), os.Getenv("REDIS_PASSWORD"))
 	rdb, err := db.RedisConnect(os.Getenv("REDIS_ADDR"), os.Getenv("REDIS_PASSWORD"), os.Getenv("REDIS_HOST"), os.Getenv("CERT_FILE"))
 	if err != nil {
 		log.Fatalf("Failed to connect to redis: %v", err)
@@ -60,21 +61,30 @@ func main() {
 	// Get access token ttl from env variable
 	accessTokenTTLStr := os.Getenv("ACCESS_TOKEN_TTL")
 	if accessTokenTTLStr == "" {
-		accessTokenTTLStr = "60m" // default fallback
+		accessTokenTTLStr = "60" // default fallback (i.e. 60 minutes)
 	}
 
 	// Parse string to time.Duration
-	accessTokenTTL, err := time.ParseDuration(accessTokenTTLStr)
+	accessTokenTTL, err := strconv.Atoi(accessTokenTTLStr)
 	if err != nil {
 		log.Fatalf("Invalid access token ttl format: %v", err)
 	}
 
-	// Get shorten URL and code Length
+	// Get shorten URL
 	shortenURL := os.Getenv("BASE_URL")
 	if shortenURL == "" {
 		shortenURL = "http://localhost:8080/s"
 	}
-	codeLength := 7
+
+	// Get code length
+	codeLengthStr := os.Getenv("CODE_LENGTH")
+	if codeLengthStr == "" {
+		codeLengthStr = "7"
+	}
+	codeLength, err := strconv.Atoi(codeLengthStr)
+	if err != nil {
+		log.Fatalf("Invalid code length: %v", err)
+	}
 
 	// Create services
 	authService := auth.NewAuthService(userRepo, refreshTokenRepo, os.Getenv("JWT_SECRET"), time.Duration(accessTokenTTL)*time.Minute)

@@ -50,12 +50,25 @@ func (r *UserRepository) CreateUser(email, username, passwordHash string) (*User
 	return user, nil
 }
 
+// UpdateLastLogin updates the user's last login date
+func (r *UserRepository) UpdateLastLogin(email string) error {
+	query := `UPDATE dcc_users SET last_login = $1 where email = $2`
+
+	currentTime := time.Now()
+	_, err := r.db.Exec(query, currentTime, email)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 // GetUserByEmail retrieves a user by email
 func (r *UserRepository) GetUserByEmail(email string) (*User, error) {
 	query := `SELECT id, email, username, password_hash, created_at, last_login FROM dcc_users WHERE email = $1`
 
 	var user User
-	var lastLogin sql.NullTime
+	// var lastLogin sql.NullTime
 
 	err := r.db.QueryRow(query, email).Scan(
 		&user.ID,
@@ -63,16 +76,16 @@ func (r *UserRepository) GetUserByEmail(email string) (*User, error) {
 		&user.Username,
 		&user.PasswordHash,
 		&user.CreatedAt,
-		&lastLogin,
+		&user.LastLogin,
 	)
 
 	if err != nil {
 		return nil, err
 	}
 
-	if lastLogin.Valid {
+	/*if lastLogin.Valid {
 		user.LastLogin = &lastLogin.Time
-	}
+	}*/
 
 	return &user, nil
 }
