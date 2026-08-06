@@ -77,7 +77,7 @@ func main() {
 	codeLength := 7
 
 	// Create services
-	authService := auth.NewAuthService(userRepo, refreshTokenRepo, os.Getenv("JWT_SECRET"), time.Duration(accessTokenTTL.Minutes()))
+	authService := auth.NewAuthService(userRepo, refreshTokenRepo, os.Getenv("JWT_SECRET"), time.Duration(accessTokenTTL)*time.Minute)
 	shortenService := services.NewShortener(rdb, shortenURL, codeLength)
 
 	// Create handlers
