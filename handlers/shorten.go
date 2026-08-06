@@ -2,7 +2,10 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/francis-perbs/auth-system-go/services"
@@ -48,13 +51,19 @@ func (s *ShortenHandler) HandleShorten(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Default TTL: 30 days
-	ttl := 30 * 24 * time.Hour
-	if req.TTL > 0 {
-		ttl = time.Duration(req.TTL) * time.Hour
+	// Get redis key ttl from env variable
+	redisTTLStr := os.Getenv("REDIS_KEY_TTL")
+	if redisTTLStr == "" {
+		redisTTLStr = "30" // default fallback (i.e. 30days)
 	}
 
-	shortURL, err := s.shortenerService.Shorten(r.Context(), req.URL, ttl)
+	// Parse string to time.Duration
+	redisTTL, err := strconv.Atoi(redisTTLStr)
+	if err != nil {
+		log.Fatalf("Invalid redis ttl format: %v", err)
+	}
+
+	shortURL, err := s.shortenerService.Shorten(r.Context(), req.URL, time.Duration(redisTTL)*time.Hour)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
