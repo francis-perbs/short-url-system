@@ -93,7 +93,7 @@ func main() {
 	publicURL.HandleFunc("/{code}", shortenHandler.HandleRedirect).Methods("GET")
 
 	// Protected routes
-	protectedURL := r.PathPrefix("/s").Subrouter()
+	protectedURL := r.PathPrefix("/w").Subrouter()
 	protectedURL.Use(middleware.AuthMiddleware(authService))
 	protectedURL.HandleFunc("/profile", userHandler.Profile).Methods("GET")
 	protectedURL.HandleFunc("/shorten", shortenHandler.HandleShorten).Methods("POST")
