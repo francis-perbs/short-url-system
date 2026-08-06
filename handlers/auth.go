@@ -100,7 +100,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	// Get refresh token ttl from env variable
 	refreshTokenTTLStr := os.Getenv("REFRESH_TOKEN_TTL")
 	if refreshTokenTTLStr == "" {
-		refreshTokenTTLStr = "7d" // default fallback
+		refreshTokenTTLStr = "10080m" // default fallback
 	}
 
 	// Parse string to time.Duration
@@ -108,10 +108,10 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Fatalf("Invalid refresh token ttl format: %v", err)
 	}
-	refreshTokenTTL = refreshTokenTTL * 24 * time.Hour
+	//refreshTokenTTL = refreshTokenTTL * 24 * time.Hour
 
 	// Attempt to login with the refresh token generation
-	accessToken, refreshToken, err := h.authService.LoginWithRefresh(req.Email, req.Password, refreshTokenTTL)
+	accessToken, refreshToken, err := h.authService.LoginWithRefresh(req.Email, req.Password, refreshTokenTTL*time.Minute)
 	if err != nil {
 		if errors.Is(err, auth.ErrInvalidCredentials) {
 			http.Error(w, "Invalid credentials", http.StatusUnauthorized)

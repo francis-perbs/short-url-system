@@ -86,16 +86,17 @@ func main() {
 	shortenHandler := handlers.NewShortenHandler(shortenService)
 
 	// Public routes
-	r.HandleFunc("/api/auth/register", authHandler.Register).Methods("POST")
-	r.HandleFunc("/api/auth/login", authHandler.Login).Methods("POST")
-	r.HandleFunc("/api/auth/refresh", authHandler.RefreshToken).Methods("POST")
-	r.HandleFunc("/s/{code}", shortenHandler.HandleRedirect).Methods("GET")
+	publicURL := r.PathPrefix("/s").Subrouter()
+	publicURL.HandleFunc("/api/auth/register", authHandler.Register).Methods("POST")
+	publicURL.HandleFunc("/api/auth/login", authHandler.Login).Methods("POST")
+	publicURL.HandleFunc("/api/auth/refresh", authHandler.RefreshToken).Methods("POST")
+	publicURL.HandleFunc("/{code}", shortenHandler.HandleRedirect).Methods("GET")
 
 	// Protected routes
-	protected := r.PathPrefix("/api").Subrouter()
-	protected.Use(middleware.AuthMiddleware(authService))
-	protected.HandleFunc("/profile", userHandler.Profile).Methods("GET")
-	protected.HandleFunc("/shorten", shortenHandler.HandleShorten).Methods("POST")
+	protectedURL := r.PathPrefix("/s").Subrouter()
+	protectedURL.Use(middleware.AuthMiddleware(authService))
+	protectedURL.HandleFunc("/profile", userHandler.Profile).Methods("GET")
+	protectedURL.HandleFunc("/shorten", shortenHandler.HandleShorten).Methods("POST")
 
 	port := os.Getenv("PORT")
 	if port == "" {
