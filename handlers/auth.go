@@ -111,7 +111,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	//refreshTokenTTL = refreshTokenTTL * 24 * time.Hour
 
 	// Attempt to login with the refresh token generation
-	accessToken, refreshToken, err := h.authService.LoginWithRefresh(req.Email, req.Password, refreshTokenTTL*time.Minute)
+	accessToken, refreshToken, err := h.authService.LoginWithRefresh(req.Email, req.Password, time.Duration(refreshTokenTTL.Minutes()))
 	if err != nil {
 		if errors.Is(err, auth.ErrInvalidCredentials) {
 			http.Error(w, "Invalid credentials", http.StatusUnauthorized)

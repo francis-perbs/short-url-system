@@ -60,7 +60,7 @@ func main() {
 	// Get access token ttl from env variable
 	accessTokenTTLStr := os.Getenv("ACCESS_TOKEN_TTL")
 	if accessTokenTTLStr == "" {
-		accessTokenTTLStr = "15m" // default fallback
+		accessTokenTTLStr = "60m" // default fallback
 	}
 
 	// Parse string to time.Duration
@@ -77,7 +77,7 @@ func main() {
 	codeLength := 7
 
 	// Create services
-	authService := auth.NewAuthService(userRepo, refreshTokenRepo, os.Getenv("JWT_SECRET"), accessTokenTTL*time.Minute)
+	authService := auth.NewAuthService(userRepo, refreshTokenRepo, os.Getenv("JWT_SECRET"), time.Duration(accessTokenTTL.Minutes()))
 	shortenService := services.NewShortener(rdb, shortenURL, codeLength)
 
 	// Create handlers
